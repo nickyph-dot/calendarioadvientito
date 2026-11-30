@@ -1,1 +1,670 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calendario de Adviento 🐾 Gatitos de Amor</title>
+  
+  <!-- Fuentes Google -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chango&family=Fredoka:wght@400;600;700&family=Pacifico&display=swap" rel="stylesheet">
+  
+  <!-- Canvas Confetti & GSAP -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+  <style>
+    :root {
+      --bg-cream: #FCEECB;
+      --green-forest: #5B7543;
+      --pink-soft: #FBBCC1;
+      --red-crimson: #9B1E38;
+      --coral-light: #F99A9C;
+      --cream-card: #FFFBF2;
+      --text-dark: #3B2416;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-cream);
+      font-family: 'Fredoka', sans-serif;
+      color: var(--text-dark);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      overflow-x: hidden;
+      padding: 20px 10px 40px;
+    }
+
+    /* Fondo de Nieve y Corazones */
+    #bg-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 25px;
+      z-index: 2;
+    }
+
+    h1 {
+      font-family: 'Chango', cursive;
+      color: var(--green-forest);
+      font-size: clamp(1.8rem, 5vw, 3rem);
+      letter-spacing: 2px;
+      text-shadow: 2px 2px 0px rgba(255,255,255,0.8);
+      text-transform: uppercase;
+    }
+
+    .subtitle {
+      font-family: 'Pacifico', cursive;
+      color: var(--red-crimson);
+      font-size: 1.3rem;
+      margin-top: 5px;
+    }
+
+    /* Controls Bar */
+    .controls {
+      position: fixed;
+      top: 15px;
+      right: 15px;
+      background: rgba(255, 255, 255, 0.9);
+      padding: 8px 15px;
+      border-radius: 20px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 100;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 38px;
+      height: 20px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #ccc;
+      transition: .3s;
+      border-radius: 20px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 14px;
+      width: 14px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: .3s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--green-forest);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(18px);
+    }
+
+    /* Grid Bento Style */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      width: 100%;
+      max-width: 900px;
+      z-index: 2;
+    }
+
+    @media (max-width: 650px) {
+      .grid-container {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .bento-card {
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      position: relative;
+      min-height: 165px;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.08);
+      border: 3px solid rgba(255,255,255,0.6);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .bento-card:hover {
+      transform: translateY(-4px) scale(1.02);
+      box-shadow: 0 10px 20px rgba(0,0,0,0.12);
+    }
+
+    /* Colores por tarjeta basados en la imagen */
+    .bg-green { background-color: var(--green-forest); color: #FFF; }
+    .bg-pink { background-color: var(--pink-soft); color: var(--text-dark); }
+    .bg-crimson { background-color: var(--red-crimson); color: #FFF; }
+    .bg-coral { background-color: var(--coral-light); color: var(--text-dark); }
+    .bg-cream { background-color: #F7E4B8; color: var(--text-dark); }
+
+    /* Variación Bento Sizes */
+    .bento-card.span-2-row { grid-row: span 2; min-height: 344px; }
+    .bento-card.span-2-col { grid-column: span 2; }
+
+    @media (max-width: 650px) {
+      .bento-card.span-2-row { grid-row: span 1; min-height: 165px; }
+      .bento-card.span-2-col { grid-column: span 1; }
+    }
+
+    .card-number {
+      font-family: 'Chango', cursive;
+      font-size: 2.2rem;
+      line-height: 1;
+      position: absolute;
+      top: 10px;
+      right: 14px;
+      text-shadow: 1px 1px 0px rgba(0,0,0,0.15);
+    }
+
+    .cat-illustration {
+      width: 100%;
+      height: 95px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-top: 15px;
+    }
+
+    .span-2-row .cat-illustration {
+      height: 220px;
+    }
+
+    .cat-illustration svg {
+      width: 100%;
+      height: 100%;
+      max-height: 100%;
+      filter: drop-shadow(0px 3px 3px rgba(0,0,0,0.15));
+    }
+
+    .btn-open {
+      background: rgba(255, 255, 255, 0.95);
+      color: var(--text-dark);
+      border: none;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+      transition: all 0.2s;
+      margin-top: 8px;
+    }
+
+    .btn-open:hover {
+      background: #FFF;
+      transform: scale(1.08);
+    }
+
+    /* Estado Bloqueado */
+    .bento-card.locked {
+      opacity: 0.88;
+    }
+
+    .bento-card.locked::after {
+      content: '🔒';
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      font-size: 1.2rem;
+    }
+
+    .bento-card.opened {
+      border: 3px solid #FFD700;
+    }
+
+    .bento-card.opened::before {
+      content: '✓';
+      position: absolute;
+      top: 8px;
+      left: 12px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: #FFD700;
+    }
+
+    /* Modal / Pop-up de Cupón */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(4px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      z-index: 1000;
+      padding: 20px;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .coupon-modal {
+      background: var(--cream-card);
+      border: 4px dashed var(--red-crimson);
+      border-radius: 24px;
+      padding: 30px 25px;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+      position: relative;
+      transform: scale(0.8);
+      transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      box-shadow: 0 15px 30px rgba(0,0,0,0.25);
+    }
+
+    .modal-overlay.active .coupon-modal {
+      transform: scale(1);
+    }
+
+    .coupon-badge {
+      background: var(--red-crimson);
+      color: #FFF;
+      padding: 4px 16px;
+      border-radius: 15px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      display: inline-block;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .coupon-title {
+      font-family: 'Pacifico', cursive;
+      color: var(--green-forest);
+      font-size: 1.8rem;
+      margin-bottom: 10px;
+    }
+
+    .coupon-cat-img {
+      width: 120px;
+      height: 120px;
+      margin: 10px auto;
+    }
+
+    .coupon-desc {
+      font-size: 1.05rem;
+      color: var(--text-dark);
+      margin-bottom: 20px;
+      line-height: 1.4;
+    }
+
+    .coupon-code-box {
+      background: #FFF;
+      border: 2px solid var(--pink-soft);
+      border-radius: 12px;
+      padding: 10px;
+      font-family: monospace;
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: var(--red-crimson);
+      letter-spacing: 2px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .btn-copy {
+      background: var(--green-forest);
+      color: white;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    .btn-close-modal {
+      background: var(--red-crimson);
+      color: white;
+      border: none;
+      padding: 10px 25px;
+      border-radius: 20px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(155, 30, 56, 0.3);
+      transition: transform 0.2s;
+    }
+
+    .btn-close-modal:hover {
+      transform: scale(1.05);
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="bg-canvas"></canvas>
+
+  <header>
+    <h1>Calendario de Adviento</h1>
+    <p class="subtitle">24 días de amor y gatitos 🐾❤️</p>
+  </header>
+
+  <main class="grid-container" id="grid"></main>
+
+  <!-- Modal de Cupón -->
+  <div class="modal-overlay" id="modal">
+    <div class="coupon-modal">
+      <div class="coupon-badge" id="modal-day">Día 1</div>
+      <h2 class="coupon-title" id="modal-title">Vale por un Masajito</h2>
+      <div class="coupon-cat-img" id="modal-cat"></div>
+      <p class="coupon-desc" id="modal-desc">Válido por 30 minutos de masajito relajante de espalda con tus esencias favoritas.</p>
+      <div class="coupon-code-box">
+        <span id="modal-code">CUPON-GATO-01</span>
+        <button class="btn-copy" onclick="copyCode()">Copiar 📋</button>
+      </div>
+      <button class="btn-close-modal" onclick="closeModal()">¡Reclamar con un Besito! 💋</button>
+    </div>
+  </div>
+
+  <script>
+    // --- DATOS DE LOS 24 DÍAS Y CUPONES ROMÁNTICOS ---
+    const daysData = [
+      { day: 1, color: "bg-cream", title: "Maruchan y pelis", desc: "Vale por tu cena en camita viendo la serie o peli que elijas.", code: "GATO-SUSHI-01" },
+      { day: 2, color: "bg-green", title: "Cita de Juegos", desc: "A elección 3 juegos de mesa diferentes", code: "JUEGOS-CITA-02" },
+      { day: 3, color: "bg-pink", title: "Cocinar Juntas", desc: "Cocinamos juntas un postre o comida", code: "COCINA-GATUNA-03" },
+      { day: 4, color: "bg-crimson", title: "Desayuno a la orden", desc: "Me levanto temprano y te sirvo un desayuno completo directo a la camita.", code: "CAFE-CAMITA-04" },
+      { day: 5, color: "bg-coral", title: "Pijamada", desc: "Válido para ver los episodios seguidos de la serie que tú quieras sin que yo me quede dormido/a.", code: "MARATON-SERIE-05" },
+      { day: 6, color: "bg-cream", title: "Tarde de Chocolatito Caliente", desc: "Chocolate caliente cargado con malvaviscos y yayetas preparado por mí.", code: "CHOCO-CHOCO-06" },
+      { day: 7, color: "bg-green", title: "Cita Feria Navideña", desc: "Salida a la feria navideña con juegos y comida incluída", code: "FERIA-NAVIDAD-07" },
+      { day: 8, color: "bg-pink", span: "span-2-row", title: "Cita Sorpresa Completa", desc: "Yo me encargo de organizar todo: comida y sorpresa especial sin que muevas un dedo.", code: "SUPER-CITA-08" },
+      { day: 9, color: "bg-crimson", title: "Pase de Acurrucamiento de gatitos", desc: "Un momento de acurrucación de las 3", code: "ACUYUCADA-09" },
+      { day: 10, color: "bg-coral", title: "Noche de Videojuegos", desc: "Noche de jugar juntos un videojuego coop preferido con snacks a elección.", code: "GAMER-LOVE-10" },
+      { day: 11, color: "bg-cream", title: "Pase Liberador de Tareas", desc: "Hoy yo me hago cargo de lavar los platos y limpiar la cocina por completo.", code: "SIN-TAREAS-11" },
+      { day: 12, color: "bg-green", title: "Caminata y chuchería a elección", desc: "Paseo tranquilo y comida o snack o bicio favorito", code: "PASEO-CHARLADOR-12" },
+      { day: 13, color: "bg-pink", title: "Carta de Amor Secreta", desc: "Una cartita escrita a mano", code: "CARTA-AMOR-13" },
+      { day: 14, color: "bg-crimson", span: "span-2-col", title: "Pizza & Pelis", desc: "Pizza hecha en casa a tu gusto + maratón de películas con mantita.", code: "PIZZA-NOCHE-14" },
+      { day: 15, color: "bg-coral", title: "Abrazo Reiniciador de Días", desc: "Un abrazo gigante y apretadito cuando más lo necesites hoy.", code: "ABRAZO-BEBE-15" },
+      { day: 16, color: "bg-cream", title: "Snack Secreto Antojo", desc: "Voy corriendo a traerte el antojito dulce o salado que se te ocurra en este instante.", code: "ANTOJO-EXPRES-16" },
+      { day: 17, color: "bg-green", title: "Pase de Elección de Música", desc: "Control total del Bluetooth en la casa durante el finde.", code: "DJ-FAV-17" },
+      { day: 18, color: "bg-pink", title: "Sesión de Fotos Navideña", desc: "Sesión de fotos juntas para la casa o donde queramos.", code: "FOTO-LOVE-18" },
+      { day: 19, color: "bg-crimson", title: "Noche de Spa Casero", desc: "Mascarillas faciales, velitas perfumadas y snaks", code: "SPA-RELAX-19" },
+      { day: 20, color: "bg-coral", title: "Vale por una salida de Karaoke o baile", desc: "Noche de karaoke o baile juntas para desestresarnos y reírnos a carcajadas.", code: "BAILE-FIESTA-20" },
+      { day: 21, color: "bg-cream", title: "Noche de Hotcakes", desc: "Cena romántica de crepas dulces o saladas recién hechas con toppings a gusto", code: "JODCAKES-DULCES-21" },
+      { day: 22, color: "bg-green", title: "Picnic en la Sala", desc: "Armamos un fuerte de cobijas en la sala con luces navideñas y cenamos ahí adentro.", code: "PICNIC-SALA-22" },
+      { day: 23, color: "bg-pink", title: "Un Regalo Detallito Sorpresa", desc: "Un regalito físico envuelto esperándote debajo del arbolito de Navidad.", code: "SORPRESA-DETALLE-23" },
+      { day: 24, color: "bg-crimson", span: "span-2-col", title: "¡GRAN REGALO DE NAVIDAD! 🎄❤️", desc: "¡Feliz Nochebuena mi amor!+ ¡TU REGALO ESPER POR TI! + ¡Te amo infinitamente!", code: "FELIZ-NAVIDAD-AMOR-24" }
+    ];
+
+    // --- GENERADOR DE SVG GATITOS DETALLADOS Y BONITOS ---
+    function getCatSVG(day) {
+      // 4 Estilos de Gatitos adorables con variaciones
+      const catColors = ['#F2994A', '#E0E0E0', '#FFB74D', '#A1887F', '#81D4FA', '#FF8A80'];
+      const catColor = catColors[day % catColors.length];
+      
+      return `
+      <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Cuerpo Gatito -->
+        <path d="M 25 85 C 25 55, 75 55, 75 85 C 75 90, 25 90, 25 85 Z" fill="${catColor}"/>
+        
+        <!-- Orejitas -->
+        <polygon points="28,32 18,10 40,24" fill="${catColor}" />
+        <polygon points="26,30 20,15 36,24" fill="#FFB6C1" />
+        <polygon points="72,32 82,10 60,24" fill="${catColor}" />
+        <polygon points="74,30 80,15 64,24" fill="#FFB6C1" />
+
+        <!-- Cabeza Redondita -->
+        <circle cx="50" cy="45" r="26" fill="${catColor}"/>
+
+        <!-- Ojos Bonitos Grandes -->
+        <circle cx="38" cy="42" r="5" fill="#2C3E50"/>
+        <circle cx="62" cy="42" r="5" fill="#2C3E50"/>
+        <circle cx="36.5" cy="40" r="2" fill="white"/>
+        <circle cx="60.5" cy="40" r="2" fill="white"/>
+
+        <!-- Chapitas Rosadas -->
+        <circle cx="32" cy="49" r="4" fill="#FF8A80" opacity="0.6"/>
+        <circle cx="68" cy="49" r="4" fill="#FF8A80" opacity="0.6"/>
+
+        <!-- Nariz y Boca -->
+        <polygon points="48,47 52,47 50,49" fill="#FF8A80"/>
+        <path d="M 46 51 Q 50 54 50 51 Q 50 54 54 51" stroke="#2C3E50" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+
+        <!-- Bigotes Finos -->
+        <line x1="18" y1="44" x2="30" y2="45" stroke="#2C3E50" stroke-width="1"/>
+        <line x1="16" y1="50" x2="29" y2="49" stroke="#2C3E50" stroke-width="1"/>
+        <line x1="82" y1="44" x2="70" y2="45" stroke="#2C3E50" stroke-width="1"/>
+        <line x1="84" y1="50" x2="71" y2="49" stroke="#2C3E50" stroke-width="1"/>
+
+        <!-- Accesorios Navideños según día -->
+        ${day % 2 === 0 ? `
+          <!-- Gorrito de Papa Noel -->
+          <path d="M 28 26 Q 50 8 72 26 Z" fill="#D32F2F"/>
+          <rect x="25" y="24" width="50" height="7" rx="3" fill="#FFF"/>
+          <circle cx="72" cy="24" r="5" fill="#FFF"/>
+        ` : `
+          <!-- Bufandita Navideña -->
+          <path d="M 30 65 Q 50 72 70 65 L 68 73 Q 50 80 32 73 Z" fill="#D32F2F"/>
+          <rect x="54" y="68" width="12" height="22" rx="2" fill="#388E3C" transform="rotate(15 54 68)"/>
+        `}
+
+        ${day % 3 === 0 ? `
+          <!-- Taza de Chocolate en Manitos -->
+          <rect x="40" y="72" width="20" height="16" rx="3" fill="#388E3C"/>
+          <path d="M 42 70 Q 50 66 58 70" stroke="#FFF" stroke-width="2" fill="none"/>
+        ` : ''}
+      </svg>
+      `;
+    }
+
+    // --- ESTADO & CONFIGURACIÓN ---
+    let isTestMode = false;
+    const gridContainer = document.getElementById('grid');
+    const openedDays = JSON.parse(localStorage.getItem('opened_advent_days') || '[]');
+
+    document.getElementById('test-mode-toggle').addEventListener('change', (e) => {
+      isTestMode = e.target.checked;
+      renderGrid();
+    });
+
+    // --- RENDERIZAR REJILLA BENTO ---
+    function renderGrid() {
+      gridContainer.innerHTML = '';
+      const currentDate = new Date();
+      const currentMonth = currentDate.getMonth(); // 11 = Diciembre
+      const currentDay = currentDate.getDate();
+
+      daysData.forEach(item => {
+        const card = document.createElement('div');
+        card.className = `bento-card ${item.color} ${item.span || ''}`;
+        
+        // Comprobar si está disponible
+        // Disponible si: Es diciembre y el día ya llegó/pasó, O si test mode está activado
+        const isAvailable = isTestMode || (currentMonth === 11 && item.day <= currentDay);
+        const isOpened = openedDays.includes(item.day);
+
+        if (!isAvailable) {
+          card.classList.add('locked');
+        }
+        if (isOpened) {
+          card.classList.add('opened');
+        }
+
+        card.innerHTML = `
+          <span class="card-number">${item.day}</span>
+          <div class="cat-illustration">
+            ${getCatSVG(item.day)}
+          </div>
+          <button class="btn-open">${isOpened ? 'Ver Vale ❤️' : 'Abrir 🐾'}</button>
+        `;
+
+        card.addEventListener('click', () => handleCardClick(item, isAvailable));
+        gridContainer.appendChild(card);
+      });
+    }
+
+    // --- INTERACCIÓN DE CLICK EN PUERTA ---
+    function handleCardClick(item, isAvailable) {
+      if (!isAvailable) {
+        // Animación Shake si está bloqueado
+        const cardEl = event.currentTarget;
+        gsap.to(cardEl, { x: [-8, 8, -6, 6, -3, 3, 0], duration: 0.5 });
+        alert(`¡Aún no! 🐾 Este regalito se abre el ${item.day} de Diciembre. ¡Paciencia mi amor! ❤️`);
+        return;
+      }
+
+      // Guardar apertura
+      if (!openedDays.includes(item.day)) {
+        openedDays.push(item.day);
+        localStorage.setItem('opened_advent_days', JSON.stringify(openedDays));
+        
+        // Disparar Confeti
+        confetti({
+          particleCount: 80,
+          spread: 70,
+          origin: { y: 0.6 }
+        });
+      }
+
+      renderGrid();
+      showModal(item);
+    }
+
+    // --- MOSTRAR / CERRAR MODAL DE CUPÓN ---
+    function showModal(item) {
+      document.getElementById('modal-day').innerText = `Día ${item.day} de Adviento`;
+      document.getElementById('modal-title').innerText = item.title;
+      document.getElementById('modal-desc').innerText = item.desc;
+      document.getElementById('modal-code').innerText = item.code;
+      document.getElementById('modal-cat').innerHTML = getCatSVG(item.day);
+      
+      document.getElementById('modal').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.remove('active');
+    }
+
+    function copyCode() {
+      const codeText = document.getElementById('modal-code').innerText;
+      navigator.clipboard.writeText(codeText);
+      alert('¡Código copiado al portapapeles! 📋✨');
+    }
+
+    // --- FONDO DE NIEVE Y CORAZONES CANVAS ---
+    const canvas = document.getElementById('bg-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    class Particle {
+      constructor() {
+        this.reset();
+      }
+
+      reset() {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * -canvas.height;
+        this.size = Math.random() * 8 + 4;
+        this.speed = Math.random() * 1.5 + 0.8;
+        this.isHeart = Math.random() > 0.6; // 40% corazones, 60% copos
+        this.opacity = Math.random() * 0.7 + 0.3;
+      }
+
+      update() {
+        this.y += this.speed;
+        this.x += Math.sin(this.y * 0.02) * 0.5;
+        if (this.y > canvas.height + 20) {
+          this.reset();
+        }
+      }
+
+      draw() {
+        ctx.fillStyle = this.isHeart ? `rgba(249, 154, 156, ${this.opacity})` : `rgba(255, 255, 255, ${this.opacity})`;
+        ctx.beginPath();
+        if (this.isHeart) {
+          // Dibujar Corazón pequeño
+          const topCurveHeight = this.size * 0.3;
+          ctx.moveTo(this.x, this.y + topCurveHeight);
+          ctx.bezierCurveTo(this.x, this.y, this.x - this.size / 2, this.y, this.x - this.size / 2, this.y + topCurveHeight);
+          ctx.bezierCurveTo(this.x - this.size / 2, this.y + (this.size + topCurveHeight) / 2, this.x, this.y + this.size, this.x, this.y + this.size);
+          ctx.bezierCurveTo(this.x, this.y + (this.size + topCurveHeight) / 2, this.x + this.size / 2, this.y + topCurveHeight, this.x + this.size / 2, this.y + topCurveHeight);
+          ctx.bezierCurveTo(this.x + this.size / 2, this.y, this.x, this.y, this.x, this.y + topCurveHeight);
+        } else {
+          // Dibujar Copo de Nieve Redondito
+          ctx.arc(this.x, this.y, this.size / 2, 0, Math.PI * 2);
+        }
+        ctx.fill();
+      }
+    }
+
+    for (let i = 0; i < 45; i++) {
+      particles.push(new Particle());
+    }
+
+    function animateParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach(p => {
+        p.update();
+        p.draw();
+      });
+      requestAnimationFrame(animateParticles);
+    }
+
+    // Inicializar
+    renderGrid();
+    animateParticles();
+  </script>
+</body>
+</html>
 
